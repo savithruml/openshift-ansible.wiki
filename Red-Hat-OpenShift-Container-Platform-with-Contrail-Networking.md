@@ -4,9 +4,7 @@
 
 # Install OpenShift + Contrail SDN
 
-##Azure
-
-### Launch Instances
+## Azure
 
     * Master Node   (x1)
     
@@ -113,7 +111,7 @@
 * Clone OpenShift-Ansible repo
 
        (ansible-node)# cd /root
-       (ansible-node)# git clone https://github.com/savithruml/openshift-ansible
+       (ansible-node)# git clone https://github.com/savithruml/openshift-ansible -b contrail-openshift
 
 * Copy the install files
 
@@ -156,59 +154,11 @@
        (master-node)# oc login -u system:admin
        (master-node)# oc new-project juniper 
        (master-node)# oc project juniper
-
-* Create a service account to access the APIs
-         
-       (master-node)# oc create serviceaccount useroot
-    
-* Bind the service account to the role
-
-       (master-node)# oadm policy add-cluster-role-to-user cluster-reader system:serviceaccount:juniper:useroot
-
-* Add the user to a “privileged” security context constraint
-
-       (master-node)# oadm policy add-scc-to-user privileged system:serviceaccount:juniper:useroot
-         
-* Assign cluster-admin role to admin user
-    
-       (master-node)# oadm policy add-cluster-role-to-user cluster-admin admin
-
-* Get a token assigned to a service account
-         
-       (master-node)# oc serviceaccounts get-token useroot
-         
-* Copy this token. Login to "Contrail-kube-manager" container & paste this token
-    
-       (master-node)# oc rsh contrail-kube-manager bash
-         
-               Add the token. Also, make sure cluster project dict object is empty
-               
-               (contrail-kube-manager)# vi /etc/contrail/contrail-kubernetes.conf
-               
-                     [VNC]
-                     ...
-                     cluster_project = {}
-                     ...
-                     token = <paste your token here>
-               
-               Restart contrail-kube-manager service
-               
-       (contrail-kube-manager)# service contrail-kube-manager restart
-       (contrail-kube-manager)# exit
   
 *  Create a password for admin user to login to the UI
     
        (master-node)# htpasswd /etc/origin/master/htpasswd admin
        (master-node)# oc login -u admin
-
-*  Enable Images to Run with USER in the Dockerfile & edit the restricted SCC:
-
-       (master-node)# oc edit scc restricted
-
-         Change the runAsUser.Type strategy to RunAsAny.
-
-           runAsUser:
-            type: RunAsAny
 
 * Check if you can open & login to Contrail & OpenShift Web-UI, else flush iptables
 
