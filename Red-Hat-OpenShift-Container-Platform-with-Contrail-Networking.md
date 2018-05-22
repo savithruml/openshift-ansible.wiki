@@ -4,9 +4,9 @@
 
 # Install OpenShift + Contrail SDN
 
-## Azure
+## Launch Instances (Azure/AWS/Baremetal)
 
-    * Master Node   (x1)
+    * Master Node   (x1 / x3 for HA)
     
         IMAGE:      RHEL 7.3/7.4
         CPU/RAM:    4 CPU / 32 GB RAM
@@ -18,6 +18,13 @@
         IMAGE:      RHEL 7.3/7.4
         CPU/RAM:    8 CPU / 64 GB RAM
         DISK:       250 G
+        SEC GRP:    Allow all traffic from everywhere
+
+    * Loadbalancer Node (x1) in case of HA. Ignore this for a single master installation
+    
+        IMAGE:      RHEL 7.3/7.4
+        CPU/RAM:    2 CPU / 16 GB RAM
+        DISK:       100 G
         SEC GRP:    Allow all traffic from everywhere
 
 **NOTE:** Make sure to launch the instances in the same subnet
@@ -60,7 +67,7 @@
 
 * Install the following package, which provides OpenShift Container Platform utilities
       
-       (all-nodes)# yum install atomic-openshift-excluder atomic-openshift-utils git -y
+       (all-nodes)# yum install atomic-openshift-excluder atomic-openshift-utils git python-netaddr -y
 
 * Remove the atomic-openshift packages from the list for the duration of the installation 
 
@@ -98,16 +105,24 @@
        (ansible-node)# ssh-copy-id root@<master>
        (ansible-node)# ssh-copy-id root@<slave>
 
+  If passwordless SSH doesn't work, make sure to turn set `StrictModes no` in `/etc/ssh/sshd_config` & restart SSH service
+
+* Sync NTP
+
+       (all-nodes)# service ntpd stop
+       (all-nodes)# ntpdate -s time.nist.gov
+       (all-nodes)# service ntpd start
+
 ## Install OpenShift with Contrail Networking
 
-* Download Contrail-Docker images 
+* Download the package from Juniper site
+  
+  Download from [here](https://www.juniper.net/support/downloads/?p=contrail#sw)
+  
+  IMAGE: Redhat 7 + Kubernetes
+     
+       (ansible-node)# wget <contrail-container-image>.tgz && tar -xvzf <contrail-container-image>.tgz
 
-     IMAGE: contrail-kubernetes-docker-images_4.1.0.0-8.tgz (Red Hat Enterprise Linux 7.X)
-
-     Download from [here](https://www.juniper.net/support/downloads/?p=contrail#sw)
-
-       (ansible-node)# wget <contrail-kubernetes-docker-images_4.1.0.0-8.tgz> -P /root/docker_images && cd /root/docker_images && tar -xvzf contrail-kubernetes-docker-images_4.1.0.0-8.tgz
-       
 * Clone OpenShift-Ansible repo
 
        (ansible-node)# cd /root
@@ -120,7 +135,11 @@
     
 * Populate the install file with Contrail related information
 
-   Example [here](https://github.com/savithruml/openshift-contrail/blob/master/openshift/install-files/all-in-one/ose-install)
+   Make sure to add the masters under [nodes] section of the inventory as well. This will ensure that the contrail control pods will come up on the OpenShift masters
+
+   Example for single master, refer [here](https://github.com/savithruml/openshift-contrail/blob/master/openshift/install-files/all-in-one/ose-install)
+
+   Example for HA master, refer [here](https://github.com/savithruml/openshift-contrail/blob/master/openshift/install-files/all-in-one/ose-install-ha)
 
        (ansible-node)# vi /root/openshift-ansible/inventory/byo/ose-install
 
@@ -133,9 +152,11 @@
               analyticsdb_min_diskgb=50
               configdb_min_diskgb=25
               vrouter_physical_interface=eno1
-              contrail_docker_images_path=/tmp
+              contrail_docker_images_path=/root
               cni_version=v0.5.2
               ...
+
+  **NOTE:** To understand each of the above parameters, refer to this [doc](https://github.com/savithruml/openshift-ansible/blob/contrail-openshift/roles/contrail_master/README.md)
 
 * Run the ansible-playbook. This will install OpenShift Container Platform with Contrail Networking
 
@@ -149,15 +170,13 @@
        (master)# oc get ds -n kube-system
        (master)# oc get pods -n kube-system
 
-* Create a new project & move into the project context
-    
-       (master-node)# oc login -u system:admin
-       (master-node)# oc new-project juniper 
-       (master-node)# oc project juniper
-  
 *  Create a password for admin user to login to the UI
     
        (master-node)# htpasswd /etc/origin/master/htpasswd admin
+
+*  Assign cluster-admin role to admin user
+
+       (master-node)# oadm policy add-cluster-role-to-user cluster-admin admin
        (master-node)# oc login -u admin
 
 * Check if you can open & login to Contrail & OpenShift Web-UI, else flush iptables
@@ -166,10 +185,19 @@
 
        OpenShift: https://<master-node-ip>:8443
 
+* Test by launching pods, services, namespaces, network-policies, ingress, etc., by looking at these [examples](https://github.com/savithruml/openshift-contrail/tree/master/openshift/examples)
+
 # Install Contrail SDN on an existing OpenShift setup
 
-* Download the package from Juniper site. Untar & load the containers
+* Remove the existing SDN (OVS, calico, nuage, etc). Refer to respective manuals for help
 
+* Download the package from Juniper site. Untar & load the containers
+  
+  Download from [here](https://www.juniper.net/support/downloads/?p=contrail#sw)
+  
+  IMAGE: Redhat 7 + Containers - OpenShift
+     
+      (all-instances)# wget <contrail-container-image>.tgz && tar -xvzf <contrail-container-image>.tgz
       (all-instances)# docker load < <contrail-container-image>.tgz
 
 * On masters, we need the following docker containers
@@ -187,18 +215,30 @@
 * Add contrail, daemon-set-controller to privileged scc
 
        (master)# oadm policy add-scc-to-user privileged system:serviceaccount:kube-system:contrail
-       (master)# oadm policy add-scc-to-user privileged system:serviceaccount:daemon-set-controller
+       (master)# oadm policy add-scc-to-user privileged system:serviceaccount:kube-system:daemon-set-controller
  
 * Label the masters, so we can launch Contrail pods
  
-       (master)# oc label nodes <all-three-master-nodes> opencontrail.org/controller=true
+       (master)# oc label nodes <all-master-nodes> opencontrail.org/controller=true
  
 * Make masters schedulable
 
-       (master)# oadm manage -<all-three-master-nodes> --schedulable
+       (master)# oadm manage <all-master-nodes> --schedulable
+
+* Open relevant Contrail SDN ports in iptables
+
+    1. On master instances, open the [following ports](https://github.com/savithruml/openshift-contrail/blob/master/openshift/install-files/all-in-one/iptables-master)
+
+    2. On node instances, open the [following ports](https://github.com/savithruml/openshift-contrail/blob/master/openshift/install-files/all-in-one/iptables-node)
+
+* Populate the single YAML file based on your setup
  
+       (master)# wget https://raw.githubusercontent.com/savithruml/openshift-contrail/master/openshift/install-files/all-in-one/contrail-installer.yaml
+
+  Refer to this [example file](https://github.com/savithruml/openshift-contrail/blob/master/openshift/install-files/all-in-one/contrail-installer.yaml) & populate the YAML file
+
 * Launch the installer
- 
+
        (master)# oc create –f contrail-installer.yml
  
 * Verify services are all up & running
@@ -206,3 +246,23 @@
        (master)# oc get ds –n kube-system
        (master)# oc get pods –n kube-system
        (master)# oc exec <contrail-pod-name> contrail-status –n kube-system
+
+* Create a password for admin user to login to the UI
+
+       (master-node)# htpasswd /etc/origin/master/htpasswd admin
+
+*  Assign cluster-admin role to admin user
+
+       (master-node)# oadm policy add-cluster-role-to-user cluster-admin admin
+       (master-node)# oc login -u admin
+
+* Patch restricted SCC
+
+       (master-node)# oc patch scc restricted --patch='{ "runAsUser": { "type": "RunAsAny" } }'
+
+* Check if you can open & login to Contrail & OpenShift Web-UI, else flush iptables
+
+       Contrail: https://<master-node-ip>:8143
+       OpenShift: https://<master-node-ip>:8443
+
+* Test by launching pods, services, namespaces, network-policies, ingress, etc., by looking at these [examples](https://github.com/savithruml/openshift-contrail/tree/master/openshift/examples)
