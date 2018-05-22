@@ -115,6 +115,8 @@
 
 ## Install OpenShift with Contrail Networking
 
+### For Contrail 4.X
+
 * Download the package from Juniper site
   
   Download from [here](https://www.juniper.net/support/downloads/?p=contrail#sw)
@@ -123,15 +125,14 @@
      
        (ansible-node)# wget <contrail-container-image>.tgz && tar -xvzf <contrail-container-image>.tgz
 
+### For Contrail 5.X
+
+  Proceed without downloading any packages
+
 * Clone OpenShift-Ansible repo
 
        (ansible-node)# cd /root
-       (ansible-node)# git clone https://github.com/savithruml/openshift-ansible -b contrail-openshift
-
-* Copy the install files
-
-       (ansible-node)# wget -O /root/openshift-ansible/inventory/byo/ose-prerequisites.yml https://raw.githubusercontent.com/savithruml/openshift-contrail/master/openshift/install-files/all-in-one/ose-prerequisites.yml
-       (ansible-node)# wget -O /root/openshift-ansible/inventory/byo/ose-install https://raw.githubusercontent.com/savithruml/openshift-contrail/master/openshift/install-files/all-in-one/ose-install
+       (ansible-node)# git clone https://github.com/Juniper/openshift-ansible -b release-3.7-contrail
     
 * Populate the install file with Contrail related information
 
@@ -145,15 +146,22 @@
 
               [OSEv3:vars]
               ...
-              os_sdn_network_plugin_name='cni'
-              openshift_use_contrail=true
-              contrail_os_release=redhat7
-              contrail_version=4.1.0.0-8
-              analyticsdb_min_diskgb=50
-              configdb_min_diskgb=25
-              vrouter_physical_interface=eno1
-              contrail_docker_images_path=/root
-              cni_version=v0.5.2
+              # Contrail 4.X releases
+
+              #openshift_use_contrail=true
+              #contrail_os_release=redhat7
+              #contrail_version=4.0
+              #analyticsdb_min_diskgb=50
+              #configdb_min_diskgb=25
+              #vrouter_physical_interface=eno1
+              #contrail_docker_images_path=/root/docker_images
+
+              # Contrail 5.X releases
+              contrail_version=5.0.0-0.40
+              contrail_registry=hub.junipernet/contrail
+              contrail_registry_username=<username-for-contrail-container-registry>
+              contrail_registry_password=<password-for-contrail-container-registry>
+              vrouter_physical_interface=eth0
               ...
 
   **NOTE:** To understand each of the above parameters, refer to this [doc](https://github.com/savithruml/openshift-ansible/blob/contrail-openshift/roles/contrail_master/README.md)
@@ -191,14 +199,20 @@
 
 * Remove the existing SDN (OVS, calico, nuage, etc). Refer to respective manuals for help
 
-* Download the package from Juniper site. Untar & load the containers
+### For Contrail 4.X
+
+* Download the package from Juniper site
   
   Download from [here](https://www.juniper.net/support/downloads/?p=contrail#sw)
   
-  IMAGE: Redhat 7 + Containers - OpenShift
+  IMAGE: Redhat 7 + Kubernetes
      
-      (all-instances)# wget <contrail-container-image>.tgz && tar -xvzf <contrail-container-image>.tgz
-      (all-instances)# docker load < <contrail-container-image>.tgz
+       (ansible-node)# wget <contrail-container-image>.tgz && tar -xvzf <contrail-container-image>.tgz
+       (all-instances)# docker load < <contrail-container-image>.tgz
+
+### For Contrail 5.X
+
+  Proceed without downloading any packages
 
 * On masters, we need the following docker containers
 
@@ -232,13 +246,22 @@
     2. On node instances, open the [following ports](https://github.com/savithruml/openshift-contrail/blob/master/openshift/install-files/all-in-one/iptables-node)
 
 * Populate the single YAML file based on your setup
+
+### For Contrail 4.X
  
-       (master)# wget https://raw.githubusercontent.com/savithruml/openshift-contrail/master/openshift/install-files/all-in-one/contrail-installer.yaml
+       (master)# wget https://github.com/Juniper/openshift-ansible/blob/release-3.7-contrail/roles/contrail_master/templates/contrail-installer-4.j2
+
+  Refer to this [example file](https://github.com/savithruml/openshift-contrail/blob/master/openshift/install-files/all-in-one/contrail-installer.yaml) & populate the YAML file
+
+### For Contrail 5.X
+
+       (master)# wget https://github.com/Juniper/openshift-ansible/blob/release-3.7-contrail/roles/contrail_master/templates/contrail-installer-5.j2
 
   Refer to this [example file](https://github.com/savithruml/openshift-contrail/blob/master/openshift/install-files/all-in-one/contrail-installer.yaml) & populate the YAML file
 
 * Launch the installer
 
+       (master)# mv <contrail-installer-4/5.j2> contrail-installer.yml
        (master)# oc create –f contrail-installer.yml
  
 * Verify services are all up & running
