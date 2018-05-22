@@ -113,21 +113,22 @@
        (all-nodes)# ntpdate -s time.nist.gov
        (all-nodes)# service ntpd start
 
-## Install OpenShift with Contrail Networking
+* Download packages
 
-### For Contrail 4.X
+  For Contrail 4.X
 
-  Download the package from Juniper site
+    Download the package from Juniper site
+    Download from [here](https://www.juniper.net/support/downloads/?p=contrail#sw)
   
-  Download from [here](https://www.juniper.net/support/downloads/?p=contrail#sw)
-  
-  IMAGE: Redhat 7 + Kubernetes
+    IMAGE: Redhat 7 + Kubernetes
      
        (ansible-node)# wget <contrail-container-image>.tgz && tar -xvzf <contrail-container-image>.tgz
 
-### For Contrail 5.X
+  For Contrail 5.X
 
-  Proceed without downloading any packages
+    Proceed without downloading any packages
+
+## Install OpenShift with Contrail Networking
 
 * Clone OpenShift-Ansible repo
 
