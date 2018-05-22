@@ -117,7 +117,7 @@
 
 ### For Contrail 4.X
 
-* Download the package from Juniper site
+  Download the package from Juniper site
   
   Download from [here](https://www.juniper.net/support/downloads/?p=contrail#sw)
   
