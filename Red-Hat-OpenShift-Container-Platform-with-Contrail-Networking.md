@@ -57,7 +57,7 @@
 
 ## Installing Base packages
 
-* Install epel
+* Install EPEL
 
        (all-nodes)# yum install wget -y && wget -O /tmp/epel-release-latest-7.noarch.rpm https://dl.fedoraproject.org/pub/epel/epel-release-latest-7.noarch.rpm && rpm -ivh /tmp/epel-release-latest-7.noarch.rpm
 
@@ -115,18 +115,18 @@
 
 * Download packages
 
-  For Contrail 4.X
+  1. **For Contrail 4.X**
 
-    Download the package from Juniper site
-    Download from [here](https://www.juniper.net/support/downloads/?p=contrail#sw)
+       Download the package from Juniper site
+       Download from [here](https://www.juniper.net/support/downloads/?p=contrail#sw)
   
-    IMAGE: Redhat 7 + Kubernetes
+       IMAGE: Redhat 7 + Kubernetes
      
-       (ansible-node)# wget <contrail-container-image>.tgz && tar -xvzf <contrail-container-image>.tgz
+         (ansible-node)# wget <contrail-container-image>.tgz && tar -xvzf <contrail-container-image>.tgz
 
-  For Contrail 5.X
+  2. **For Contrail 5.X**
 
-    Proceed without downloading any packages
+       Proceed without downloading any packages
 
 ## Install OpenShift with Contrail Networking
 
@@ -199,21 +199,22 @@
 # Install Contrail SDN on an existing OpenShift setup
 
 * Remove the existing SDN (OVS, calico, nuage, etc). Refer to respective manuals for help
+ For Contrail 4.X
 
-### For Contrail 4.X
+* Download packages
 
-* Download the package from Juniper site
+  1. **For Contrail 4.X**
+
+       Download the package from Juniper site
+       Download from [here](https://www.juniper.net/support/downloads/?p=contrail#sw)
   
-  Download from [here](https://www.juniper.net/support/downloads/?p=contrail#sw)
-  
-  IMAGE: Redhat 7 + Kubernetes
+       IMAGE: Redhat 7 + Kubernetes
      
        (ansible-node)# wget <contrail-container-image>.tgz && tar -xvzf <contrail-container-image>.tgz
-       (all-instances)# docker load < <contrail-container-image>.tgz
 
-### For Contrail 5.X
+  2. **For Contrail 5.X**
 
-  Proceed without downloading any packages
+       Proceed without downloading any packages
 
 * On masters, we need the following docker containers
 
@@ -248,17 +249,17 @@
 
 * Populate the single YAML file based on your setup
 
-### For Contrail 4.X
+  1. **For Contrail 4.X**
  
-       (master)# wget https://github.com/Juniper/openshift-ansible/blob/release-3.7-contrail/roles/contrail_master/templates/contrail-installer-4.j2
+          (master)# wget https://github.com/Juniper/openshift-ansible/blob/release-3.7-contrail/roles/contrail_master/templates/contrail-installer-4.j2
 
-  Refer to this [example file](https://github.com/savithruml/openshift-contrail/blob/master/openshift/install-files/all-in-one/contrail-installer.yaml) & populate the YAML file
+       Refer to this [example file](https://github.com/savithruml/openshift-contrail/blob/master/openshift/install-files/all-in-one/contrail-installer.yaml) & populate the YAML file
 
-### For Contrail 5.X
+  2. **For Contrail 5.X**
 
-       (master)# wget https://github.com/Juniper/openshift-ansible/blob/release-3.7-contrail/roles/contrail_master/templates/contrail-installer-5.j2
+          (master)# wget https://github.com/Juniper/openshift-ansible/blob/release-3.7-contrail/roles/contrail_master/templates/contrail-installer-5.j2
 
-  Refer to this [example file](https://github.com/savithruml/openshift-contrail/blob/master/openshift/install-files/all-in-one/contrail-installer.yaml) & populate the YAML file
+     Refer to this [example file](https://github.com/savithruml/openshift-contrail/blob/master/openshift/install-files/all-in-one/contrail-installer.yaml) & populate the YAML file
 
 * Launch the installer
 
