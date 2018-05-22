@@ -159,7 +159,7 @@
 
               # Contrail 5.X releases
               contrail_version=5.0.0-0.40
-              contrail_registry=hub.junipernet/contrail
+              contrail_registry=hub.juniper.net/contrail
               contrail_registry_username=<username-for-contrail-container-registry>
               contrail_registry_password=<password-for-contrail-container-registry>
               vrouter_physical_interface=eth0
@@ -210,7 +210,7 @@
   
        IMAGE: Redhat 7 + Kubernetes
      
-       (ansible-node)# wget <contrail-container-image>.tgz && tar -xvzf <contrail-container-image>.tgz
+         (ansible-node)# wget <contrail-container-image>.tgz && tar -xvzf <contrail-container-image>.tgz
 
   2. **For Contrail 5.X**
 
