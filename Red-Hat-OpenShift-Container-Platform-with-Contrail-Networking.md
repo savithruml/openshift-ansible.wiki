@@ -253,13 +253,11 @@
  
           (master)# wget https://github.com/Juniper/openshift-ansible/blob/release-3.7-contrail/roles/contrail_master/templates/contrail-installer-4.j2
 
-       Refer to this [example file](https://github.com/savithruml/openshift-contrail/blob/master/openshift/install-files/all-in-one/contrail-installer.yaml) & populate the YAML file
-
   2. **For Contrail 5.X**
 
           (master)# wget https://github.com/Juniper/openshift-ansible/blob/release-3.7-contrail/roles/contrail_master/templates/contrail-installer-5.j2
 
-     Refer to this [example file](https://github.com/savithruml/openshift-contrail/blob/master/openshift/install-files/all-in-one/contrail-installer.yaml) & populate the YAML file
+
 
 * Launch the installer
 
